@@ -892,6 +892,7 @@ class EasyConnProber(
     }
 
     private fun handleMediaReq(tag: String, cmdType: Int, token: Int, body: ByteArray, out: OutputStream) {
+        if (KeySniffer.on) KeySniffer.pxcMedia(tag, cmdType, token, body)
         when (cmdType) {
             16 -> { // REQ_RV_CONFIG_CAPTURE
                 val cfg = ByteBuffer.wrap(body).order(ByteOrder.LITTLE_ENDIAN)

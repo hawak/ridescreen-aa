@@ -315,6 +315,7 @@ class YunmoLink(
                 break
             }
             logRawInbound(frame)
+            if (KeySniffer.on) KeySniffer.yunmo(frame.cmd, frame.payload)
             when {
                 frame.cmd == YunmoFrame.CMD_OK_A || frame.cmd == YunmoFrame.CMD_OK_B -> {
                     val dim = YunmoFrame.parseOkDimension(frame.payload)

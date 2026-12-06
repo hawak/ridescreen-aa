@@ -201,6 +201,7 @@ class BleWakeUp(
             g: BluetoothGatt, c: BluetoothGattCharacteristic,
         ) {
             super.onCharacteristicChanged(g, c)
+            KeySniffer.ble("NOTIFY", c.service?.uuid, c.uuid, c.value, " (BleWakeUp link)")
             handleNotification(g, c.value)
         }
 
@@ -208,6 +209,7 @@ class BleWakeUp(
         override fun onCharacteristicChanged(
             g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray,
         ) {
+            KeySniffer.ble("NOTIFY", c.service?.uuid, c.uuid, value, " (BleWakeUp link)")
             handleNotification(g, value)
         }
     }

@@ -201,6 +201,9 @@
             android:name=".ControlsActivity"
             android:exported="false" />
         <activity
+            android:name=".KeySnifferActivity"
+            android:exported="false" />
+        <activity
             android:name=".ButtonMappingActivity"
             android:exported="false" />
         <activity

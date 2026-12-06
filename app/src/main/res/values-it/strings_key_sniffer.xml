@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sniffer_title">Sniffer tasti Voge</string>
+    <string name="sniffer_intro">Solo diagnostica: registra tutto ciò che arriva all\'app (tasti media, volume, frame Carbit Wi-Fi, BLE) senza cambiare il comportamento dell\'app. Premi un tasto del manubrio e guarda se compare una nuova riga.</string>
+    <string name="sniffer_switch">Registra (sniffer attivo)</string>
+    <string name="sniffer_controls_switch">Sniffer tasti Voge (diagnostica)</string>
+    <string name="sniffer_controls_hint">Registra ogni messaggio inviato dal cruscotto, anche quelli che l\'app ignora, per capire come arrivano i tasti del manubrio. Solo osservazione.</string>
+    <string name="sniffer_open">Apri sniffer</string>
+    <string name="sniffer_ble_start">Ascolta BLE cruscotto</string>
+    <string name="sniffer_ble_stop">Ferma BLE</string>
+    <string name="sniffer_mark">Aggiungi segnaposto</string>
+    <string name="sniffer_share">Condividi log</string>
+    <string name="sniffer_clear">Cancella log</string>
+    <string name="sniffer_off">Sniffer spento</string>
+    <string name="sniffer_waiting">In attesa del primo evento… premi un tasto del manubrio</string>
+    <string name="sniffer_last_event">Ultimo evento %1$s s fa [%2$s] — %3$d in totale</string>
+    <string name="sniffer_status">Ascolto BLE: %1$s · ponte tasti: %2$s · Android Auto: %3$s</string>
+    <string name="sniffer_turn_on_first">Prima attiva lo sniffer</string>
+    <string name="sniffer_nothing_to_share">Il log è vuoto</string>
+</resources>

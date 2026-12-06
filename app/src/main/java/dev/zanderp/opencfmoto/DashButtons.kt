@@ -137,6 +137,7 @@ object DashButtons {
 
     /** One `0x10350` body from the dash. Always logged; acted on only when [isEnabled]. */
     fun onFrame(context: Context, body: String, log: (String) -> Unit) {
+        if (KeySniffer.on) KeySniffer.dashButtonFrame(body, isEnabled(context), ButtonMode.isControlAa(context))
         val event = parse(body)
         if (event == null) {
             log("[BTN] dash button frame not understood: $body")

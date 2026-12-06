@@ -46,6 +46,7 @@ class OpenCfMotoApp : Application() {
         ConnectSound.init(this)
         ConnectWidget.init(this)
         ControlWidget.init(this)
+        try { KeySniffer.init(this) } catch (_: Exception) {}
         try {
             AnonymousTelemetry.onAppStart(this)
         } catch (_: Exception) {

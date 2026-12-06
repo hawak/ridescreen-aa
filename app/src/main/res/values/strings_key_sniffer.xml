@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sniffer_title">Voge key sniffer</string>
+    <string name="sniffer_intro">Diagnostic only: records everything that reaches the app (media keys, volume, Carbit Wi-Fi frames, BLE) without changing what the app does. Press a handlebar key and watch whether a new line appears.</string>
+    <string name="sniffer_switch">Record (sniffer on)</string>
+    <string name="sniffer_controls_switch">Voge key sniffer (diagnostic)</string>
+    <string name="sniffer_controls_hint">Records every message the dash sends, including the ones the app ignores, to find out how your handlebar keys reach the phone. Observation only.</string>
+    <string name="sniffer_open">Open sniffer</string>
+    <string name="sniffer_ble_start">Listen to dash BLE</string>
+    <string name="sniffer_ble_stop">Stop BLE</string>
+    <string name="sniffer_mark">Add marker</string>
+    <string name="sniffer_share">Share log</string>
+    <string name="sniffer_clear">Clear log</string>
+    <string name="sniffer_off">Sniffer is off</string>
+    <string name="sniffer_waiting">Waiting for the first event… press a handlebar key</string>
+    <string name="sniffer_last_event">Last event %1$s s ago [%2$s] — %3$d in total</string>
+    <string name="sniffer_status">BLE listener: %1$s · button bridge: %2$s · Android Auto: %3$s</string>
+    <string name="sniffer_turn_on_first">Turn the sniffer on first</string>
+    <string name="sniffer_nothing_to_share">The log is empty</string>
+</resources>

@@ -898,7 +898,12 @@ class MediaButtonBridge(private val context: Context, private val log: (String) 
     private val callback = object : MediaSession.Callback() {
         override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
             @Suppress("DEPRECATION")
-            val ke = mediaButtonIntent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT) ?: return true
+            val ke = mediaButtonIntent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
+            if (KeySniffer.on) {
+                if (ke != null) KeySniffer.mediaKey(ke)
+                else KeySniffer.record("KEY", "media button intent without KeyEvent: ${mediaButtonIntent.action} extras=${mediaButtonIntent.extras?.keySet()}")
+            }
+            if (ke == null) return true
             val devName = MediaKeyRouting.deviceName(ke)
             if (ke.action == KeyEvent.ACTION_DOWN && ke.repeatCount == 0) {
                 log("[BTN] media key ${KeyEvent.keyCodeToString(ke.keyCode)} from ${MediaKeyRouting.describe(ke)} · ${mediaOutputs()}")
@@ -936,12 +941,24 @@ class MediaButtonBridge(private val context: Context, private val log: (String) 
         }
         // Fallbacks: the bike takes the raw-key path above; other dashes / BT remotes may dispatch
         // here. These carry no hold timing, so they can only ever be a short press / double-tap.
-        override fun onPlay() = detectDoubleTap(
-            ButtonGesture.SELECT_PRESS, ButtonGesture.SELECT_DOUBLE, forceDouble = false,
-        )
-        override fun onPause() = detectDoubleTap(
-            ButtonGesture.SELECT_PRESS, ButtonGesture.SELECT_DOUBLE, forceDouble = false,
-        )
+        override fun onPlay() {
+            KeySniffer.record("MEDIA-CB", "onPlay")
+            detectDoubleTap(ButtonGesture.SELECT_PRESS, ButtonGesture.SELECT_DOUBLE, forceDouble = false)
+        }
+        override fun onPause() {
+            KeySniffer.record("MEDIA-CB", "onPause")
+            detectDoubleTap(ButtonGesture.SELECT_PRESS, ButtonGesture.SELECT_DOUBLE, forceDouble = false)
+        }
+        // Sniffer only: these were (and stay) no-ops — the base Callback does nothing for them.
+        override fun onSkipToNext() { KeySniffer.record("MEDIA-CB", "onSkipToNext (ignored)"); super.onSkipToNext() }
+        override fun onSkipToPrevious() { KeySniffer.record("MEDIA-CB", "onSkipToPrevious (ignored)"); super.onSkipToPrevious() }
+        override fun onStop() { KeySniffer.record("MEDIA-CB", "onStop (ignored)"); super.onStop() }
+        override fun onFastForward() { KeySniffer.record("MEDIA-CB", "onFastForward (ignored)"); super.onFastForward() }
+        override fun onRewind() { KeySniffer.record("MEDIA-CB", "onRewind (ignored)"); super.onRewind() }
+        override fun onSeekTo(pos: Long) { KeySniffer.record("MEDIA-CB", "onSeekTo $pos (ignored)"); super.onSeekTo(pos) }
+        override fun onCustomAction(action: String, extras: android.os.Bundle?) {
+            KeySniffer.record("MEDIA-CB", "onCustomAction $action (ignored)"); super.onCustomAction(action, extras)
+        }
     }
 
     /**

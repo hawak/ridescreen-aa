@@ -178,6 +178,17 @@ class ControlsActivity : AppCompatActivity() {
         applySection()
 
         setupDashboard()
+
+        // Voge key sniffer (diagnostic, observation only).
+        val swSniffer = findViewById<MaterialSwitch>(R.id.switch_key_sniffer)
+        swSniffer.isChecked = KeySniffer.isEnabled(this)
+        swSniffer.setOnCheckedChangeListener { _, checked ->
+            KeySniffer.setEnabled(this, checked)
+            if (checked) startActivity(Intent(this, KeySnifferActivity::class.java))
+        }
+        findViewById<MaterialButton>(R.id.btn_open_sniffer).setOnClickListener {
+            startActivity(Intent(this, KeySnifferActivity::class.java))
+        }
         setupSpeedVolume()
         // From the Home dashboard card: open the style picker straight away.
         if (intent.getBooleanExtra(EXTRA_OPEN_STYLE_PICKER, false)) {

@@ -309,10 +309,15 @@ object CarbitBleNet {
                 if (status != BluetoothGatt.GATT_SUCCESS) log("write status=$status")
                 writes.release()
             }
-            override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) = got(value)
+            override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {
+                KeySniffer.ble("NOTIFY", c.service?.uuid, c.uuid, value, " (CarbitBleNet setup link)")
+                got(value)
+            }
             @Deprecated("pre-33")
             override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic) {
-                @Suppress("DEPRECATION") got(c.value ?: return)
+                @Suppress("DEPRECATION") val v = c.value ?: return
+                KeySniffer.ble("NOTIFY", c.service?.uuid, c.uuid, v, " (CarbitBleNet setup link)")
+                got(v)
             }
             private fun got(value: ByteArray) {
                 val fs = rx.feed(value)

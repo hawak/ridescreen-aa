@@ -60,6 +60,7 @@ class PxcHandshake(
 
     /** Dispatch one inbound frame on a given socket (ctrl or media). */
     fun handle(tag: String, frame: PxcFrame, socket: Socket) {
+        if (KeySniffer.on) KeySniffer.pxcCtrl(tag, frame)
         val out = socket.getOutputStream()
         when (frame.cmd) {
             PxcFrame.CMD_CHANNEL_CAR_CTRL -> {

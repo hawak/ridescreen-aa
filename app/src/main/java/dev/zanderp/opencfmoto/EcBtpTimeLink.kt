@@ -142,6 +142,7 @@ internal class EcBtpTimeLink(
                 value: ByteArray,
             ) {
                 if (closed.get()) return
+                KeySniffer.ble("NOTIFY", characteristic.service?.uuid, characteristic.uuid, value, " (EC-BTP clock link $label)")
                 val frame = EcBtpProtocol.parse(value)
                 if (frame == null) {
                     log("[EC-BTP] $label sent ${value.size}B (not EC-BTP) — stay silent")
