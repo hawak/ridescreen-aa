@@ -57,6 +57,7 @@ object KeySniffer {
     private var lastNoiseFlush = 0L
     private val main = Handler(Looper.getMainLooper())
     private var volumeObserver: ContentObserver? = null
+    private var volumeReceiver: android.content.BroadcastReceiver? = null
     private var lastVolume = -1
 
     /** Number of events recorded since the sniffer was switched on (noise excluded). */
@@ -242,14 +243,28 @@ object KeySniffer {
         if (volumeObserver != null) return
         val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         lastVolume = runCatching { audio.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(-1)
-        val obs = object : ContentObserver(main) {
-            override fun onChange(selfChange: Boolean) {
-                val now = runCatching { audio.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(-1)
-                if (now == lastVolume) return
-                record("VOL", "STREAM_MUSIC $lastVolume → $now (${if (now > lastVolume) "UP" else "DOWN"}; " +
-                    "includes the app's own re-pin when buttons control AA)")
-                lastVolume = now
+        // Two sources, one line per change: the settings observer (what MediaButtonBridge uses, but
+        // Android persists volume to Settings late) and the system's immediate VOLUME_CHANGED broadcast.
+        fun check(via: String) {
+            val now = runCatching { audio.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(-1)
+            if (now == lastVolume) return
+            record("VOL", "STREAM_MUSIC $lastVolume → $now (${if (now > lastVolume) "UP" else "DOWN"}; via $via; " +
+                "includes the app's own re-pin when buttons control AA)")
+            lastVolume = now
+        }
+        val rx = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context, i: android.content.Intent) {
+                if (i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) == AudioManager.STREAM_MUSIC) check("broadcast")
             }
+        }
+        runCatching {
+            androidx.core.content.ContextCompat.registerReceiver(ctx, rx,
+                android.content.IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+            volumeReceiver = rx
+        }.onFailure { record("INFO", "volume broadcast receiver failed: $it", count = false) }
+        val obs = object : ContentObserver(main) {
+            override fun onChange(selfChange: Boolean) = check("settings")
         }
         runCatching {
             ctx.contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, obs)
@@ -260,6 +275,8 @@ object KeySniffer {
     private fun stopVolumeObserver(ctx: Context) {
         volumeObserver?.let { runCatching { ctx.applicationContext.contentResolver.unregisterContentObserver(it) } }
         volumeObserver = null
+        volumeReceiver?.let { runCatching { ctx.applicationContext.unregisterReceiver(it) } }
+        volumeReceiver = null
     }
 
     // ── file ─────────────────────────────────────────────────────────────────────────────────────
