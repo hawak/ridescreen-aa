@@ -889,14 +889,16 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             LockHold.release(this, "Connect tapped")
-            val saved = BikeMemory.lastQr(this)
+            val simQr = SimulatorTarget.fakeQr(this)
+            val saved = simQr ?: BikeMemory.lastQr(this)
             if (saved != null) {
-                log("→ Connect: reusing saved bike '${BikeMemory.lastBikeName(this)}' (no scan needed)")
+                if (simQr != null) log("→ Connect: debug simulator at ${SimulatorTarget.ip(this)} (saved bike untouched)")
+                else log("→ Connect: reusing saved bike '${BikeMemory.lastBikeName(this)}' (no scan needed)")
                 PxcHandshake.resetResyncBudget()
                 ProjectionHolder.projection = null
                 GpxSession.clear()
                 ensureLocationPermission()
-                PkeUnlockUi.unlockWithConnect(applicationContext)
+                if (simQr == null) PkeUnlockUi.unlockWithConnect(applicationContext)
                 startAaFlow(saved)
             } else {
                 log("→ Connect: no saved bike — scan the dash QR.")
@@ -2194,6 +2196,10 @@ class MainActivity : AppCompatActivity() {
     private var p2pFallback: (String) -> Unit = {}
 
     private fun joinWifi(qr: QrData, gateOnAaSteady: Boolean) {
+        SimulatorTarget.target(this)?.let { sim ->
+            connectToSimulator(sim, gateOnAaSteady)
+            return
+        }
         if (!WifiGate.ensureEnabledOrPrompt(this)) return
         ConnectionState.set(Phase.JOINING_WIFI)
         val transport = AppSettings.transport(this)
@@ -2320,6 +2326,32 @@ class MainActivity : AppCompatActivity() {
             onLost = { LogBus.log("bike network lost") },
             log = LogBus::log,
         )
+    }
+
+    /**
+     * Debug builds only ([SimulatorTarget]): no bike Wi‑Fi, no BLE. Stay on the Wi‑Fi shared with the
+     * PC and point the usual PXC flow at the simulator (it listens on :10930 and dials back).
+     */
+    private fun connectToSimulator(sim: java.net.Inet4Address, gateOnAaSteady: Boolean) {
+        val phoneIp = SimulatorTarget.phoneWifiIp(this)
+        if (phoneIp == null) {
+            log("[SIM] the phone has no Wi‑Fi IPv4 — join the same Wi‑Fi as the PC running fake_voge_dash.py")
+            ConnectionState.set(Phase.ERROR, "simulator: phone not on Wi‑Fi")
+            return
+        }
+        log("[SIM] debug: skipping bike QR/BLE/Wi‑Fi — simulator ${sim.hostAddress}:${EasyConnProber.BIKE_PROBE_PORT}, " +
+            "phone ${phoneIp.hostAddress} (listening on 10920-10922)")
+        if (gateOnAaSteady) {
+            // Same gate as a real bike: the simulator is probed once Android Auto has video.
+            BikeLink.markP2pReady(phoneIp, sim)
+        } else {
+            ConnectionState.set(Phase.PXC_CONNECTING)
+            try {
+                (BikeLink.prober ?: prober).start(null, gatewayOverride = sim, bindIpOverride = phoneIp)
+            } catch (e: Exception) {
+                LogBus.log("prober start failed: $e")
+            }
+        }
     }
 
     /**

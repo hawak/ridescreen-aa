@@ -189,6 +189,7 @@ class ControlsActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btn_open_sniffer).setOnClickListener {
             startActivity(Intent(this, KeySnifferActivity::class.java))
         }
+        setupSimulatorButton()
         setupSpeedVolume()
         // From the Home dashboard card: open the style picker straight away.
         if (intent.getBooleanExtra(EXTRA_OPEN_STYLE_PICKER, false)) {
@@ -303,6 +304,50 @@ class ControlsActivity : AppCompatActivity() {
     }
 
     // ── Speed-compensated volume ([SpeedVolume]) ─────────────────────────────────────────────────
+
+    /** Debug builds only: point Connect at fake_voge_dash.py on a PC ([SimulatorTarget]). */
+    private fun setupSimulatorButton() {
+        val btn = findViewById<MaterialButton>(R.id.btn_dash_simulator)
+        if (!BuildConfig.DEBUG) { btn.visibility = View.GONE; return }
+        btn.visibility = View.VISIBLE
+        fun refresh() {
+            val ip = SimulatorTarget.ip(this)
+            btn.text = if (ip == null) getString(R.string.simulator_button_off)
+                else getString(R.string.simulator_button_on, ip)
+        }
+        refresh()
+        btn.setOnClickListener {
+            val input = EditText(this).apply {
+                hint = "192.168.1.50"
+                inputType = android.text.InputType.TYPE_CLASS_PHONE
+                setText(SimulatorTarget.ip(this@ControlsActivity).orEmpty())
+            }
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            val box = android.widget.FrameLayout(this).apply { setPadding(pad, pad / 2, pad, 0); addView(input) }
+            val phone = SimulatorTarget.phoneWifiIp(this)?.hostAddress ?: "—"
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.simulator_title)
+                .setMessage(getString(R.string.simulator_message, phone))
+                .setView(box)
+                .setPositiveButton(R.string.simulator_use) { _, _ ->
+                    val text = input.text.toString().trim()
+                    if (!SimulatorTarget.isValidIp(text)) {
+                        Toast.makeText(this, R.string.simulator_bad_ip, Toast.LENGTH_SHORT).show()
+                    } else {
+                        SimulatorTarget.set(this, text)
+                        LogBus.log("[SIM] Connect now goes to the simulator at $text (debug)")
+                    }
+                    refresh()
+                }
+                .setNeutralButton(R.string.simulator_off) { _, _ ->
+                    SimulatorTarget.set(this, null)
+                    LogBus.log("[SIM] simulator off — Connect goes to the real bike again")
+                    refresh()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+    }
 
     private fun setupSpeedVolume() {
         val levels = listOf(

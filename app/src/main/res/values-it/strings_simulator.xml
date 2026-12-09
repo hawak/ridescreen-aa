@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="simulator_button_off">Collega a simulatore (IP)… [debug] — spento</string>
+    <string name="simulator_button_on">Collega a simulatore: %1$s [debug]</string>
+    <string name="simulator_title">Simulatore cruscotto (debug)</string>
+    <string name="simulator_message">Inserisci l\'IP del PC su cui gira fake_voge_dash.py. Telefono e PC devono essere sulla stessa rete Wi-Fi. Collega salterà BLE e Wi-Fi della moto.\n\nIP Wi-Fi di questo telefono: %1$s</string>
+    <string name="simulator_use">Usa</string>
+    <string name="simulator_off">Spegni</string>
+    <string name="simulator_bad_ip">Indirizzo IPv4 non valido</string>
+</resources>

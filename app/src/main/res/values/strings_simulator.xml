@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug-only dash simulator (fake_voge_dash.py). The button is hidden in release builds. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="simulator_button_off">Connect to simulator (IP)… [debug] — off</string>
+    <string name="simulator_button_on">Connect to simulator: %1$s [debug]</string>
+    <string name="simulator_title">Dash simulator (debug)</string>
+    <string name="simulator_message">Enter the PC\'s IP address where fake_voge_dash.py is running. Phone and PC must be on the same Wi-Fi. Connect will skip the bike\'s BLE and Wi-Fi.\n\nThis phone\'s Wi-Fi IP: %1$s</string>
+    <string name="simulator_use">Use</string>
+    <string name="simulator_off">Turn off</string>
+    <string name="simulator_bad_ip">Not a valid IPv4 address</string>
+</resources>

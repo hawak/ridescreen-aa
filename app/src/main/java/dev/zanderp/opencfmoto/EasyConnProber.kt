@@ -440,6 +440,18 @@ class EasyConnProber(
     private fun discoverAndProbe(bikeIp: Inet4Address, myIp: Inet4Address, network: Network?) {
         BikeWifi.rebindProcessToBike(context)
 
+        // Debug simulator (fake_voge_dash.py on a PC): it only listens on :10930, so skip NSD (12 s),
+        // the port scan and Yunmo.
+        if (SimulatorTarget.isTarget(context, bikeIp)) {
+            log("[SIM] probing the simulator at ${bikeIp.hostAddress}:$BIKE_PROBE_PORT")
+            probeTarget(bikeIp, BIKE_PROBE_PORT, myIp, network, attempts = 5)
+            if (!probed && running) {
+                log("!! [SIM] simulator did not answer on ${bikeIp.hostAddress}:$BIKE_PROBE_PORT — is fake_voge_dash.py running, same Wi‑Fi, firewall open?")
+                ConnectionState.set(Phase.ERROR, "simulator not answering on :$BIKE_PROBE_PORT")
+            }
+            return
+        }
+
         // Wi‑Fi Direct client (350E): the early discovery already runs mDNS IPv4 + :10930 in parallel, like the
         // official app. Use what it found first; the system NSD never heard the dash on a Wi‑Fi Direct group.
         val early = P2pClientDiscovery.isActive
@@ -807,11 +819,12 @@ class EasyConnProber(
                     yunmo = null
                     // Fast path for reconnect — classic wake → NSD → Yunmo SoftAP :8200.
                     probeTarget(bi, BIKE_PROBE_PORT, mi, network, attempts = 2)
-                    if (!probed && running && liveConns.get() == 0) {
+                    val sim = SimulatorTarget.isTarget(context, bi)
+                    if (!sim && !probed && running && liveConns.get() == 0) {
                         val ep = EasyConnDiscovery.discoverNsd(context, log)
                         if (ep != null) probeTarget(ep.host, ep.port, mi, network, attempts = 2)
                     }
-                    if (!probed && running && liveConns.get() == 0) {
+                    if (!sim && !probed && running && liveConns.get() == 0) {
                         tryYunmoFallback(bi, network)
                     }
                     // Give the dash a moment to connect back before deciding to try again.
