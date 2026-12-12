@@ -8,4 +8,16 @@
     <string name="simulator_use">Use</string>
     <string name="simulator_off">Turn off</string>
     <string name="simulator_bad_ip">Not a valid IPv4 address</string>
+    <string name="clock_test_button">Voge clock test: %1$s [debug]</string>
+    <string name="clock_test_title">Voge clock test (debug)</string>
+    <string name="clock_test_off">Off (normal)</string>
+    <string name="clock_test_no_flag">A · introduce like Carbit</string>
+    <string name="clock_test_no_flag_delay">B · like Carbit + time after 1.5 s</string>
+    <string name="clock_test_delay">C · time after 1.5 s</string>
+    <string name="clock_test_delay_long">D · time after 4 s</string>
+    <string name="clock_test_carbit_id">E · introduce as Carbit Ride (app name)</string>
+    <string name="clock_test_carbit_all">F · like E + time text built like Carbit</string>
+    <string name="clock_test_appstatus">G · session messages like Zontes (APPSTATUS)</string>
+    <string name="clock_test_appstatus_no_hb">H · like G + no heartbeat of ours on CAR_DATA</string>
+    <string name="clock_test_no_data_hb">I · no heartbeat of ours on CAR_DATA</string>
 </resources>

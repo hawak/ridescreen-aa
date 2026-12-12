@@ -7,4 +7,16 @@
     <string name="simulator_use">Usa</string>
     <string name="simulator_off">Spegni</string>
     <string name="simulator_bad_ip">Indirizzo IPv4 non valido</string>
+    <string name="clock_test_button">Test orologio Voge: %1$s [debug]</string>
+    <string name="clock_test_title">Test orologio Voge (debug)</string>
+    <string name="clock_test_off">Spento (normale)</string>
+    <string name="clock_test_no_flag">A · presentazione come Carbit</string>
+    <string name="clock_test_no_flag_delay">B · come Carbit + ora dopo 1,5 s</string>
+    <string name="clock_test_delay">C · ora dopo 1,5 s</string>
+    <string name="clock_test_delay_long">D · ora dopo 4 s</string>
+    <string name="clock_test_carbit_id">E · presentazione come app Carbit Ride</string>
+    <string name="clock_test_carbit_all">F · come E + testo dell\'ora come Carbit</string>
+    <string name="clock_test_appstatus">G · messaggi di sessione come Zontes (APPSTATUS)</string>
+    <string name="clock_test_appstatus_no_hb">H · come G + nessun heartbeat nostro su CAR_DATA</string>
+    <string name="clock_test_no_data_hb">I · nessun heartbeat nostro su CAR_DATA</string>
 </resources>

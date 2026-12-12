@@ -34,6 +34,44 @@ enum class ClockTimeSyncMode(val id: String) {
     }
 }
 
+/**
+ * Debug-only Voge clock experiment (Dec 2026, channel 37504): the dash zeroes its hours on every RideScreen
+ * connect whatever 0x10451 says (empty, Carbit, Zontes, standard, no answer), while Carbit Ride sets it right.
+ * Carbit's Wi-Fi time answer is the same body as [ClockQueryMode.STANDARD] (with dateTime); what still
+ * differs is that our CLIENT_INFO reply says `supportSyncCorrectTime:false` (Carbit leaves the key out) and
+ * that we answer QUERY_TIME within ~1 ms (Carbit goes through its command queue). Each variant answers with
+ * the standard body and changes one or both of those.
+ */
+enum class VogeClockTest(
+    val id: String,
+    val omitSyncFlag: Boolean,
+    val replyDelayMs: Long,
+    /** Introduce ourselves with Carbit Ride's package / version / fingerprint (garage, 10 Dec: A–D all failed). */
+    val carbitIdentity: Boolean = false,
+    /** Build the 0x10451 body with org.json like Carbit (it writes "Europe\/Rome"; ours is hand-built). */
+    val carbitJson: Boolean = false,
+    /** The Zontes session messages: APPSTATUS 0x20020 loop + CHECK_SN_RESULT on CAR_DATA (12 Dec: A–F all failed). */
+    val zontesSession: Boolean = false,
+    /** No unsolicited 0x70000000 on CAR_DATA: ours went out ~0.3 s before every QUERY_TIME (12 Dec log). */
+    val noDataHeartbeat: Boolean = false,
+) {
+    OFF("off", false, 0),
+    NO_FLAG("no_flag", true, 0),
+    NO_FLAG_DELAY("no_flag_delay", true, 1_500),
+    DELAY("delay", false, 1_500),
+    DELAY_LONG("delay_long", false, 4_000),
+    CARBIT_ID("carbit_id", true, 0, carbitIdentity = true),
+    CARBIT_ALL("carbit_all", true, 0, carbitIdentity = true, carbitJson = true),
+    APPSTATUS("appstatus", false, 0, zontesSession = true),
+    APPSTATUS_NO_HB("appstatus_no_hb", false, 0, zontesSession = true, noDataHeartbeat = true),
+    NO_DATA_HB("no_data_hb", false, 0, noDataHeartbeat = true),
+    ;
+
+    companion object {
+        fun byId(id: String?): VogeClockTest = entries.firstOrNull { it.id == id } ?: OFF
+    }
+}
+
 enum class ClockLabPreset {
     LATEST,
     V2012,
@@ -44,6 +82,8 @@ enum class ClockLabPreset {
 
 object ClockLab {
     @Volatile var query: ClockQueryMode = ClockQueryMode.EMPTY
+    /** Debug builds only, see [VogeClockTest]. */
+    @Volatile var vogeTest: VogeClockTest = VogeClockTest.OFF
     @Volatile var timeSync: ClockTimeSyncMode = ClockTimeSyncMode.ECHO
     @Volatile var bluetooth: Boolean = false
     /** Stay associated after Stop — some dashes drop the clock when SoftAP/P2P dies. */

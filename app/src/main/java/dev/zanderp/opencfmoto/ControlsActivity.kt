@@ -190,6 +190,7 @@ class ControlsActivity : AppCompatActivity() {
             startActivity(Intent(this, KeySnifferActivity::class.java))
         }
         setupSimulatorButton()
+        setupClockTestButton()
         setupSpeedVolume()
         // From the Home dashboard card: open the style picker straight away.
         if (intent.getBooleanExtra(EXTRA_OPEN_STYLE_PICKER, false)) {
@@ -304,6 +305,45 @@ class ControlsActivity : AppCompatActivity() {
     }
 
     // ── Speed-compensated volume ([SpeedVolume]) ─────────────────────────────────────────────────
+
+    /** Debug builds only: pick a [VogeClockTest] variant for the next connect. */
+    private fun setupClockTestButton() {
+        val btn = findViewById<MaterialButton>(R.id.btn_clock_test)
+        if (!BuildConfig.DEBUG) { btn.visibility = View.GONE; return }
+        btn.visibility = View.VISIBLE
+        val labels = mapOf(
+            VogeClockTest.OFF to R.string.clock_test_off,
+            VogeClockTest.NO_FLAG to R.string.clock_test_no_flag,
+            VogeClockTest.NO_FLAG_DELAY to R.string.clock_test_no_flag_delay,
+            VogeClockTest.DELAY to R.string.clock_test_delay,
+            VogeClockTest.DELAY_LONG to R.string.clock_test_delay_long,
+            VogeClockTest.CARBIT_ID to R.string.clock_test_carbit_id,
+            VogeClockTest.CARBIT_ALL to R.string.clock_test_carbit_all,
+            VogeClockTest.APPSTATUS to R.string.clock_test_appstatus,
+            VogeClockTest.APPSTATUS_NO_HB to R.string.clock_test_appstatus_no_hb,
+            VogeClockTest.NO_DATA_HB to R.string.clock_test_no_data_hb,
+        )
+        fun refresh() {
+            btn.text = getString(R.string.clock_test_button, getString(labels.getValue(AppSettings.vogeClockTest(this))))
+        }
+        refresh()
+        btn.setOnClickListener {
+            val tests = VogeClockTest.entries
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.clock_test_title)
+                .setSingleChoiceItems(
+                    tests.map { getString(labels.getValue(it)) }.toTypedArray(),
+                    tests.indexOf(AppSettings.vogeClockTest(this)),
+                ) { dlg, which ->
+                    AppSettings.setVogeClockTest(this, tests[which])
+                    LogBus.log("[CLOCK-TEST] next connect: ${tests[which].id}")
+                    refresh()
+                    dlg.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+    }
 
     /** Debug builds only: point Connect at fake_voge_dash.py on a PC ([SimulatorTarget]). */
     private fun setupSimulatorButton() {

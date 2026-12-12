@@ -58,6 +58,30 @@ class PxcHandshake(
      */
     @Volatile var onPxcChannelSelected: ((Socket, String) -> Unit)? = null
 
+    /** :10922 sockets on which the dash sends heartbeats of its own (the Voge 37504 does on CAR_CTRL). */
+    private val dashHeartbeatSockets: MutableSet<Socket> =
+        java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())
+
+    /** True once the dash has sent its own 0x70000000 on [socket]: then the phone only answers them. */
+    fun dashHeartbeats(socket: Socket): Boolean = socket in dashHeartbeatSockets
+
+    /**
+     * Voge (37504) with no debug clock test picked gets test H, the one that kept the clock right on a
+     * fresh dash boot (garage, 12 Dec 2026; G and I alone also worked, later in the same boot): the Zontes
+     * session messages and no unsolicited heartbeat of ours on CAR_DATA.
+     */
+    private fun vogeDefault(): Boolean =
+        ClockLab.vogeTest == VogeClockTest.OFF && lastClientInfo?.optString("channel")?.trim() == VOGE_CHANNEL
+
+    private fun zontesSessionWanted(): Boolean = ClockLab.vogeTest.zontesSession || vogeDefault()
+
+    /** True when the phone must not send its own 0x70000000 on CAR_DATA. */
+    fun noDataHeartbeat(): Boolean = ClockLab.vogeTest.noDataHeartbeat || vogeDefault()
+
+    fun forgetHeartbeatSocket(socket: Socket) {
+        dashHeartbeatSockets.remove(socket)
+    }
+
     /** Dispatch one inbound frame on a given socket (ctrl or media). */
     fun handle(tag: String, frame: PxcFrame, socket: Socket) {
         if (KeySniffer.on) KeySniffer.pxcCtrl(tag, frame)
@@ -87,6 +111,7 @@ class PxcHandshake(
             }
             PxcFrame.CMD_CHECK_SN -> onCheckSn(tag, frame, socket)
             PxcFrame.CMD_HEARTBEAT -> {
+                dashHeartbeatSockets.add(socket)
                 PxcFrame(PxcFrame.CMD_HEARTBEAT_ACK, ByteArray(0)).write(out)
             }
             // Bike acks to our APPSTATUS_* notifications (0x20021/31/41/51) — log once, never re-ack.
@@ -197,7 +222,9 @@ class PxcHandshake(
                     Thread.sleep(100); waited += 100
                 }
                 val channel = lastClientInfo?.optString("channel")?.trim().orEmpty()
-                if (!clockFixDash(channel, ClockLab.phoneHotspotDash)) {
+                val session = zontesSessionWanted()
+                if (session) log("[CLOCK] channel $channel (${ClockLab.vogeTest.id}): APPSTATUS loop on CAR_DATA (Zontes session)")
+                if (!clockFixDash(channel, ClockLab.phoneHotspotDash) && !session) {
                     log("[APPSTATUS] not sending (channel=${channel.ifEmpty { "-" }}, only Zontes $ZONTES_CHANNEL, the 368, the 350D/350E, the T350X and the 125M)")
                     return@Thread
                 }
@@ -257,6 +284,32 @@ class PxcHandshake(
     private fun onHuQueryTime(tag: String, frame: PxcFrame, out: java.io.OutputStream) {
         logClockLabBanner()
         val channel = lastClientInfo?.optString("channel")?.trim().orEmpty()
+        val test = ClockLab.vogeTest
+        if (test != VogeClockTest.OFF) {
+            // Debug Voge clock test: always Carbit Ride's body (= standard, dateTime when the dash asks),
+            // optionally after a delay. The time is taken when the reply goes out, not when asked.
+            val wantsDate = lastClientInfo?.optBoolean("supportSyncCorrectTime", false) == true
+            val send = {
+                try {
+                    val ack = HuQueryTime.standard(channel, wantsDate)
+                    val body = if (!test.carbitJson) ack.payload else org.json.JSONObject().apply {
+                        // Carbit Ride's n0 handler: same keys and order, and org.json writes "Europe\/Rome".
+                        put("time", ack.timeMillis)
+                        put("currentTime", ack.currentTime)
+                        put("currentTimeZone", ack.timeZone)
+                        if (wantsDate) put("dateTime", ack.dateTime)
+                    }.toString().toByteArray(Charsets.UTF_8)
+                    PxcFrame(PxcFrame.CMD_HU_QUERY_TIME_ACK, body).write(out)
+                    log("[CLOCK-TEST] ${test.id}: 0x10451 sent ${test.replyDelayMs} ms after QUERY_TIME " +
+                        "${String(body, Charsets.UTF_8)}")
+                } catch (e: Exception) {
+                    log("[CLOCK-TEST] ${test.id}: 0x10451 not sent: $e")
+                }
+            }
+            if (test.replyDelayMs <= 0) send()
+            else Thread({ Thread.sleep(test.replyDelayMs); send() }, "clock-test-reply").start()
+            return
+        }
         // Zontes (21340): once APPSTATUS + CHECK_SN_RESULT-on-P2C make the session valid, the dash
         // DOES apply the 0x10451 body. An empty ack sets the cluster to 13:49, and a later good
         // reply in the same dash boot does not recover it. So the default (EMPTY) answers with the
@@ -265,7 +318,11 @@ class PxcHandshake(
         // every power-on until it gets a time (CLIENT_INFO currentHUTime = ms since boot), so it
         // needs the same answer (125M rider's log, 20 Oct 2026).
         val autoZontes = ClockLab.query == ClockQueryMode.EMPTY && clockFixDash(channel, ClockLab.phoneHotspotDash)
-        val mode = if (autoZontes) ClockQueryMode.ZONTES else ClockLab.query
+        // Voge (37504): the dash takes the standard body, like Carbit Ride sends it, once we stop
+        // sending heartbeats it never asked for on CAR_CTRL (11 Dec 2026, garage test).
+        val autoVoge = ClockLab.query == ClockQueryMode.EMPTY && channel == VOGE_CHANNEL
+        val mode = if (autoZontes) ClockQueryMode.ZONTES else if (autoVoge) ClockQueryMode.STANDARD else ClockLab.query
+        if (autoVoge) log("[CLOCK-LAB] channel $channel (Voge): default empty 0x10451 → standard JSON")
         if (autoZontes) log("[CLOCK-LAB] channel $channel${if (channel == ZONTES_125M_CHANNEL) " (125M, phone hotspot)" else ""}: default empty 0x10451 → OEM Zontes JSON")
         val reply = when (mode) {
             ClockQueryMode.EMPTY -> "empty"
@@ -485,6 +542,20 @@ class PxcHandshake(
         log("[$tag] *** BikeProfile selected: ${profile.name} ***")
 
         val reply = profile.buildClientInfoReply(json, carHuid, phoneUuid)
+        if (ClockLab.vogeTest.omitSyncFlag) {
+            // Debug Voge clock test: Carbit Ride leaves supportSyncCorrectTime out of its reply.
+            reply.remove("supportSyncCorrectTime")
+            log("[CLOCK-TEST] ${ClockLab.vogeTest.id}: CLIENT_INFO reply without supportSyncCorrectTime (like Carbit)")
+        }
+        if (ClockLab.vogeTest.carbitIdentity) {
+            // Debug Voge clock test E: the fields Carbit Ride 2.4 (47) sent the Voge on 9 Dec, 18:22.
+            reply.put("package", "net.easyconn.easyride.wws")
+            reply.put("versionCode", 47)
+            reply.put("appVersionFingerPrint", "V:2.4(47)-eee8ab8d1-ONLINE")
+            reply.put("speechEngineType", 2)
+            log("[CLOCK-TEST] ${ClockLab.vogeTest.id}: CLIENT_INFO reply with Carbit Ride's package/version $reply"
+                .replace(Regex("\"(pubkey|encryptedHUID)\":\"[^\"]*\""), "\"$1\":\"…\""))
+        }
         touchExpected = json.optBoolean("supportScreenTouch", false) && reply.optBoolean("supportScreenTouch", false)
         // 14 Nov (GPX DZ2: "touch doesn't work"): one line says what the dash declared and what we told it, so a log
         // alone tells "no touch panel / not enabled" from "we never asked for touch". Touch frames log as [..] TOUCH DOWN/UP.
@@ -504,6 +575,7 @@ class PxcHandshake(
          * Carbit platform (21322/21333) but host their own Wi‑Fi.
          */
         const val ZONTES_125M_CHANNEL = "21322"
+        const val VOGE_CHANNEL = "37504"
         /**
          * Zontes 368 range (G/K/E/D), also a Zontes Smart dash. A 368 with the bigger 1280×535
          * panel (HUName JCDZ34, 20 Oct 2026) took our video but kept showing its QR screen: it gets
@@ -659,7 +731,8 @@ class PxcHandshake(
             put("client_set", "easy_conn")
         }
         val body = result.toString().toByteArray(Charsets.UTF_8)
-        val zontes = clockFixDash(lastClientInfo?.optString("channel"), ClockLab.phoneHotspotDash)
+        val zontes = clockFixDash(lastClientInfo?.optString("channel"), ClockLab.phoneHotspotDash) ||
+            zontesSessionWanted()
         val p2c = carDataSocket
         if (CHECK_SN_RESULT_ON_CAR_DATA && zontes && p2c != null && !p2c.isClosed) {
             val where = if (p2c === socket) "CAR_DATA (same socket)" else "CAR_DATA (P2C, like official)"

@@ -276,7 +276,7 @@ class FakeDash:
             # pass --client-info file.json to send the full original.
             "supportScreenTouch": not self.args.no_touch,
             "supportHID": False,
-            "supportSyncCorrectTime": False,
+            "supportSyncCorrectTime": True,   # the real Voge (channel 37504) says true
             "currentHUTime": int((time.time() - T0) * 1000) + 30_000,
         }
         if self.args.client_info:
@@ -350,7 +350,7 @@ class FakeDash:
         try:
             r = json.loads(reply.decode("utf-8"))
             log(f"[CAR_CTRL] phone CLIENT_INFO: supportScreenTouch={r.get('supportScreenTouch')} "
-                f"keys={sorted(r.keys())[:12]}…")
+                f"supportSyncCorrectTime={r.get('supportSyncCorrectTime', '<absent>')} keys={sorted(r.keys())[:12]}…")
         except Exception:
             pass
         self.ctrl = ctrl

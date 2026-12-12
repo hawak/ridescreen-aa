@@ -868,6 +868,15 @@
                     android:layout_marginTop="10dp"
                     android:visibility="gone"
                     android:text="@string/simulator_button_off" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_clock_test"
+                    style="@style/Widget.OpenCfMoto.Segment"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:visibility="gone"
+                    android:text="@string/clock_test_button" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

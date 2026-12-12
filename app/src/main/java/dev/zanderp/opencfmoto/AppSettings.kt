@@ -257,7 +257,20 @@ object AppSettings {
         )
         ClockLab.resyncMode = clockResyncMode(ctx)
         ClockLab.smartThresholdMs = smartThresholdMs(ctx)
+        ClockLab.vogeTest = vogeClockTest(ctx)
     }
+
+    /** Debug builds only ([VogeClockTest]); release builds always see OFF. */
+    fun vogeClockTest(ctx: Context): VogeClockTest =
+        if (!BuildConfig.DEBUG) VogeClockTest.OFF
+        else VogeClockTest.byId(ctx.getSharedPreferences(DEBUG_CLOCK_PREFS, Context.MODE_PRIVATE).getString("voge_test", null))
+
+    fun setVogeClockTest(ctx: Context, test: VogeClockTest) {
+        ctx.getSharedPreferences(DEBUG_CLOCK_PREFS, Context.MODE_PRIVATE).edit().putString("voge_test", test.id).apply()
+        ClockLab.vogeTest = if (BuildConfig.DEBUG) test else VogeClockTest.OFF
+    }
+
+    private const val DEBUG_CLOCK_PREFS = "debug_clock_test"
 }
 
 /** How to join the bike Wi‑Fi. [AUTO] prefers AP when the QR advertises it, else P2P. */
